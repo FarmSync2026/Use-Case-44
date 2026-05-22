@@ -1,0 +1,450 @@
+import java.util.ArrayList;
+import java.util.List;
+
+class Product {
+
+    private String productId;
+    private String name;
+    private int quantity;
+    private double price;
+
+    public Product(String productId,
+                   String name,
+                   int quantity,
+                   double price) {
+
+        this.productId = productId;
+        this.name = name;
+        this.quantity = quantity;
+        this.price = price;
+    }
+
+    public String getProductId() {
+        return productId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+}
+
+class Producer {
+
+    private String producerId;
+    private String producerName;
+    private int availableQuantity;
+
+    public Producer(String producerId,
+                    String producerName,
+                    int availableQuantity) {
+
+        this.producerId = producerId;
+        this.producerName = producerName;
+        this.availableQuantity = availableQuantity;
+    }
+
+    public String getProducerId() {
+        return producerId;
+    }
+
+    public String getProducerName() {
+        return producerName;
+    }
+
+    public int getAvailableQuantity() {
+        return availableQuantity;
+    }
+}
+
+class Offer {
+
+    private String offerId;
+    private Producer producer;
+    private Product product;
+    private int quantity;
+    private double offeredPrice;
+
+    public Offer(String offerId,
+                 Producer producer,
+                 Product product,
+                 int quantity,
+                 double offeredPrice) {
+
+        this.offerId = offerId;
+        this.producer = producer;
+        this.product = product;
+        this.quantity = quantity;
+        this.offeredPrice = offeredPrice;
+    }
+
+    public String getOfferId() {
+        return offerId;
+    }
+
+    public Producer getProducer() {
+        return producer;
+    }
+
+    public Product getProduct() {
+        return product;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public double getOfferedPrice() {
+        return offeredPrice;
+    }
+}
+
+class Order {
+
+    private String orderId;
+    private Product product;
+    private Producer producer;
+
+    public Order(String orderId,
+                 Product product,
+                 Producer producer) {
+
+        this.orderId = orderId;
+        this.product = product;
+        this.producer = producer;
+    }
+
+    public String getOrderId() {
+        return orderId;
+    }
+}
+class DBManager {
+
+    public int checkAvailableQuantity(Product product) {
+
+        System.out.println("[DBManager] Έλεγχος διαθέσιμης ποσότητας.");
+
+        return product.getQuantity();
+    }
+
+    public List<Producer> findAvailableProducers() {
+
+        System.out.println("[DBManager] Αναζήτηση διαθέσιμων παραγωγών.");
+
+        List<Producer> producers = new ArrayList<>();
+
+        producers.add(new Producer("PR1", "Παραγωγός Α", 50));
+        producers.add(new Producer("PR2", "Παραγωγός Β", 100));
+
+        return producers;
+    }
+
+    public void sendRequestToProducers() {
+
+        System.out.println("[DBManager] Αποστολή αιτήματος στους παραγωγούς.");
+    }
+
+    public void reserveQuantity(Producer producer,
+                                Product product,
+                                int quantity) {
+
+        System.out.println("[DBManager] Δέσμευση ποσότητας από τον παραγωγό: "
+                + producer.getProducerName());
+
+        int updatedQuantity =
+                product.getQuantity() - quantity;
+
+        product.setQuantity(updatedQuantity);
+    }
+
+    public void reservePaymentAmount(double amount) {
+
+        System.out.println("[DBManager] Δέσμευση χρηματικού ποσού: "
+                + amount + " ευρώ.");
+    }
+
+    public void createOrder(Order order) {
+
+        System.out.println("[DBManager] Δημιουργία οριστικής παραγγελίας.");
+    }
+
+    public void cancelRequest() {
+
+        System.out.println("[DBManager] Ακύρωση αιτήματος.");
+    }
+}
+class ManageSearchClass {
+
+    private DBManager dbManager = new DBManager();
+
+    public int searchProduct(Product product) {
+
+        System.out.println("[ManageSearchClass] Αναζήτηση προϊόντος.");
+
+        return dbManager.checkAvailableQuantity(product);
+    }
+}
+
+class ManageRequestClass {
+
+    private DBManager dbManager = new DBManager();
+
+    public List<Offer> processRequest(Product product,
+                                      int requestedQuantity) {
+
+        System.out.println("[ManageRequestClass] Επεξεργασία αιτήματος.");
+
+        List<Producer> producers =
+                dbManager.findAvailableProducers();
+
+        if (producers.isEmpty()) {
+
+            CancelOrderMessageScreen cancelScreen =
+                    new CancelOrderMessageScreen();
+
+            cancelScreen.displayCancellation();
+
+            dbManager.cancelRequest();
+
+            return new ArrayList<>();
+        }
+
+        dbManager.sendRequestToProducers();
+
+        List<Offer> offers = new ArrayList<>();
+
+        for (Producer producer : producers) {
+
+            Offer offer =
+                    new Offer(
+                            "OFF_" + System.currentTimeMillis(),
+                            producer,
+                            product,
+                            requestedQuantity,
+                            20.0
+                    );
+
+            offers.add(offer);
+        }
+
+        if (offers.isEmpty()) {
+
+            NoOffersScreen noOffersScreen =
+                    new NoOffersScreen();
+
+            noOffersScreen.displayNoOffersMessage();
+
+            dbManager.cancelRequest();
+        }
+
+        return offers;
+    }
+
+    public void acceptOffer(Offer offer,
+                            Product product,
+                            int quantity) {
+
+        System.out.println("[ManageRequestClass] Επιλογή προσφοράς.");
+
+        double amount =
+                offer.getOfferedPrice() * quantity;
+
+        dbManager.reserveQuantity(
+                offer.getProducer(),
+                product,
+                quantity
+        );
+
+        dbManager.reservePaymentAmount(amount);
+
+        Order order =
+                new Order(
+                        "ORD_" + System.currentTimeMillis(),
+                        product,
+                        offer.getProducer()
+                );
+
+        dbManager.createOrder(order);
+
+        ConfirmationScreen confirmationScreen =
+                new ConfirmationScreen();
+
+        confirmationScreen.displayConfirmation();
+    }
+
+    public void submitCounterOffer() {
+
+        System.out.println("[ManageRequestClass] Υποβολή αντιπροσφοράς.");
+    }
+
+    public void cancelRequest() {
+
+        dbManager.cancelRequest();
+
+        CancelOrderMessageScreen cancelScreen =
+                new CancelOrderMessageScreen();
+
+        cancelScreen.displayCancellation();
+    }
+}
+
+class SearchScreen {
+
+    private ManageSearchClass manageSearch =
+            new ManageSearchClass();
+
+    public int selectProduct(Product product) {
+
+        System.out.println("[SearchScreen] Ο πελάτης επιλέγει προϊόν.");
+
+        return manageSearch.searchProduct(product);
+    }
+}
+
+class ProducerManagementScreen {
+
+    private ManageRequestClass manageRequest =
+            new ManageRequestClass();
+
+    public List<Offer> requestProducers(Product product,
+                                        int quantity) {
+
+        System.out.println("[ProducerManagementScreen] Υποβολή αιτήματος.");
+
+        return manageRequest.processRequest(
+                product,
+                quantity
+        );
+    }
+}
+
+class OffersScreen {
+
+    private ManageRequestClass manageRequest =
+            new ManageRequestClass();
+
+    public void showOffers(List<Offer> offers) {
+
+        System.out.println("[OffersScreen] Εμφάνιση προσφορών.");
+
+        for (Offer offer : offers) {
+
+            System.out.println("- Παραγωγός: "
+                    + offer.getProducer().getProducerName()
+                    + " | Τιμή: "
+                    + offer.getOfferedPrice());
+        }
+    }
+
+    public void selectOffer(Offer offer,
+                            Product product,
+                            int quantity) {
+
+        System.out.println("[OffersScreen] Επιλογή προσφοράς.");
+
+        manageRequest.acceptOffer(
+                offer,
+                product,
+                quantity
+        );
+    }
+}
+
+class ConfirmationScreen {
+
+    public void displayConfirmation() {
+
+        System.out.println("[ConfirmationScreen] Η παραγγελία ολοκληρώθηκε επιτυχώς.");
+    }
+}
+
+class NoOffersScreen {
+
+    public void displayNoOffersMessage() {
+
+        System.out.println("[NoOffersScreen] Δεν βρέθηκαν διαθέσιμες προσφορές.");
+    }
+}
+
+class CancelOrderMessageScreen {
+
+    public void displayCancellation() {
+
+        System.out.println("[CancelOrderMessageScreen] Το αίτημα ακυρώθηκε.");
+    }
+}
+public class FarmSyncUseCase4 {
+
+    public static void main(String[] args) {
+
+        SearchScreen searchScreen =
+                new SearchScreen();
+
+        ProducerManagementScreen producerScreen =
+                new ProducerManagementScreen();
+
+        OffersScreen offersScreen =
+                new OffersScreen();
+
+        Product product =
+                new Product(
+                        "P1",
+                        "Πατάτες",
+                        5,
+                        2.5
+                );
+
+        System.out.println("======= ΣΕΝΑΡΙΟ Α: Βασική Ροή =======");
+
+        int availableQuantity =
+                searchScreen.selectProduct(product);
+
+        System.out.println("[System] Διαθέσιμη ποσότητα: "
+                + availableQuantity);
+
+        System.out.println("[Customer] Η ποσότητα δεν επαρκεί.");
+
+        List<Offer> offers =
+                producerScreen.requestProducers(
+                        product,
+                        20
+                );
+
+        offersScreen.showOffers(offers);
+
+        Offer selectedOffer =
+                offers.get(0);
+
+        offersScreen.selectOffer(
+                selectedOffer,
+                product,
+                20
+        );
+
+        System.out.println();
+
+        System.out.println("======= ΣΕΝΑΡΙΟ Β: Αντιπροσφορά =======");
+
+        ManageRequestClass requestClass =
+                new ManageRequestClass();
+
+        requestClass.submitCounterOffer();
+
+        System.out.println();
+
+        System.out.println("======= ΣΕΝΑΡΙΟ Γ: Ακύρωση Αιτήματος =======");
+
+        requestClass.cancelRequest();
+    }
+}
